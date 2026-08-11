@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>터지는 영상 탐색기</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    max-width: 1100px; margin: 40px auto; padding: 0 16px;
+    background:#0b0b0f; color:#eee;
+  }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  p.sub { color:#888; font-size: 13px; margin-top:0; }
+  form.search { background:#16161d; padding:18px; border-radius:12px; margin-bottom:24px; border:1px solid #232330; }
+  label { display:block; font-size:13px; margin:12px 0 4px; color:#aaa; }
+  input[type=text], input[type=number] {
+    width:100%; padding:10px; border-radius:8px; border:1px solid #333;
+    background:#0b0b0f; color:#eee; font-size:14px;
+  }
+  input:focus { outline: 2px solid #5b8cff; border-color: transparent; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; }
+  .row > div { flex:1; min-width:150px; }
+  button {
+    background:#5b8cff; color:white; border:none; padding:11px 20px;
+    border-radius:8px; cursor:pointer; font-size:14px; font-weight:600; margin-top:16px;
+  }
+  button:hover { background:#4677ea; }
+  button.secondary { background:#2a2a33; }
+  button.secondary:hover { background:#38383f; }
+  .flash { padding:10px 14px; border-radius:8px; margin-bottom:12px; font-size:13px; }
+  .flash.error { background:#3a1616; color:#ff8a8a; }
+  .flash.success { background:#153a1e; color:#8affa0; }
+  .checkbox-row { display:flex; align-items:center; gap:8px; margin-top:14px; }
+  .checkbox-row input { width:auto; }
+  .checkbox-row label { margin:0; color:#ddd; }
+  table { width:100%; border-collapse: collapse; margin-top:14px; }
+  th { text-align:left; padding:8px 6px; font-size:12px; color:#888; border-bottom:1px solid #2a2a33; }
+  td { text-align:left; padding:8px 6px; border-bottom:1px solid #1c1c22; font-size:13px; vertical-align: middle; }
+  img.thumb { width:72px; border-radius:6px; display:block; }
+  a { color:#7fb0ff; text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .score { font-weight:700; color:#ffd479; white-space:nowrap; }
+  .count { text-align: right; margin: 16px 0 4px; color:#888; font-size:13px; }
+</style>
+</head>
+<body>
+  <h1>🚀 터지는 영상 탐색기</h1>
+  <p class="sub">키워드로 유튜브 쇼츠를 검색해서 채널 크기 대비 터진 영상(아웃라이어)을 찾아냅니다.</p>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+      <div class="flash {{ category }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <form class="search" method="post" action="{{ url_for('search') }}">
+    <label>키워드 (쉼표로 구분)</label>
+    <input type="text" name="keywords" placeholder="다이소 꿀템, 신박한 주방템, 품절대란 아이템" required>
+    <div class="row">
+      <div>
+        <label>최대 길이(초)</label>
+        <input type="number" name="max_duration" value="180">
+      </div>
+      <div>
+        <label>최소 조회수</label>
+        <input type="number" name="min_views" value="100000">
+      </div>
+      <div>
+        <label>키워드당 결과 수</label>
+        <input type="number" name="max_results" value="25">
+      </div>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="shopping_only" name="shopping_only">
+      <label for="shopping_only">쇼핑/제품 리뷰 영상만 필터링</label>
+    </div>
+    <button type="submit">🔍 검색하기</button>
+  </form>
+
+  {% if results %}
+    <form method="post" action="{{ url_for('upload_notion') }}">
+      <button type="submit" class="secondary">📤 이 결과 전체를 노션에 업로드</button>
+    </form>
+
+    <div class="count">아웃라이어 점수 순 · 총 {{ results|length }}건</div>
+    <table>
+      <tr>
+        <th>썸네일</th><th>아웃라이어</th><th>조회수</th><th>구독자</th>
+        <th>제목</th><th>채널</th><th>키워드</th>
+      </tr>
+      {% for r in results %}
+      <tr>
+        <td><a href="{{ r.url }}" target="_blank"><img class="thumb" src="{{ r.thumbnail_url }}" alt=""></a></td>
+        <td class="score">x{{ "%.1f"|format(r.outlier_score) }}</td>
+        <td>{{ "{:,}".format(r.view_count) }}</td>
+        <td>{{ "{:,}".format(r.subscriber_count) }}</td>
+        <td><a href="{{ r.url }}" target="_blank">{{ r.title }}</a></td>
+        <td>{{ r.channel_title }}</td>
+        <td>{{ r.keyword }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  {% endif %}
+</body>
+</html>

@@ -4,6 +4,7 @@ import json
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime
 
 from .base import VideoResult
 
@@ -70,8 +71,10 @@ class NotionClient:
         return data["id"]
 
     def create_page(self, database_id: str, result: VideoResult) -> str:
+        today = datetime.now().strftime("%Y-%m-%d")
+        dated_title = f"[{today}] {result.title}"[:2000]
         properties = {
-            "제목": {"title": [{"text": {"content": result.title[:2000]}}]},
+            "제목": {"title": [{"text": {"content": dated_title}}]},
             "아웃라이어점수": {"number": result.outlier_score},
             "조회수": {"number": result.view_count},
             "구독자수": {"number": result.subscriber_count},
